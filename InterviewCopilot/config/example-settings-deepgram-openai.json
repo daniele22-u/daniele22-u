@@ -1,0 +1,14 @@
+{
+  "llmProvider": "openAI",
+  "llmModel": "gpt-4.1-mini",
+  "llmBaseURL": "https://api.openai.com/v1",
+  "temperature": 0.4,
+  "answerLength": "medium",
+  "sttProvider": "deepgram",
+  "preferredLanguage": "it",
+  "automaticLanguage": true,
+  "captureSystemAudio": true,
+  "transcribeMicrophone": true,
+  "historyRetention": "saveLocally",
+  "historyRetentionDays": 14
+}

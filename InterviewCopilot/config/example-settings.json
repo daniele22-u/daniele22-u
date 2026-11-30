@@ -1,0 +1,27 @@
+{
+  "llmProvider": "anthropic",
+  "llmModel": "claude-opus-5-5",
+  "llmBaseURL": "https://api.anthropic.com/v1",
+  "reasoningEffort": "low",
+  "temperature": 0.4,
+  "answerLength": "medium",
+
+  "sttProvider": "appleOnDevice",
+  "preferredLanguage": "it",
+  "automaticLanguage": true,
+  "transcribeMicrophone": true,
+
+  "captureSystemAudio": true,
+  "echoCancellation": false,
+
+  "confidentSilence": 0.9,
+  "ambiguousSilence": 2.0,
+  "autoAnswer": true,
+
+  "historyRetention": "sessionOnly",
+  "historyRetentionDays": 7,
+
+  "compactMode": false,
+  "keepWindowOnTop": false,
+  "answerFontSize": 17
+}

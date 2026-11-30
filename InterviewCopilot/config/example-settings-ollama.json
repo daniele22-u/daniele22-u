@@ -1,0 +1,12 @@
+{
+  "llmProvider": "ollama",
+  "llmModel": "llama3.1:8b",
+  "llmBaseURL": "http://localhost:11434/v1",
+  "temperature": 0.3,
+  "answerLength": "medium",
+  "sttProvider": "appleOnDevice",
+  "preferredLanguage": "it",
+  "captureSystemAudio": true,
+  "transcribeMicrophone": true,
+  "historyRetention": "sessionOnly"
+}
