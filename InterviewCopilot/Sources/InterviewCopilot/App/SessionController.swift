@@ -598,15 +598,15 @@ final class SessionController: ObservableObject {
                 for try await chunk in client.streamAnswer(prompt: prompt, parameters: parameters) {
                     if Task.isCancelled { return }
                     let visible = parser.append(chunk)
-                    await self?.applyProgress(entryID: entryID, parser: parser, newText: visible, startedAt: startedAt)
+                    self?.applyProgress(entryID: entryID, parser: parser, newText: visible, startedAt: startedAt)
                 }
                 if Task.isCancelled { return }
                 let rest = parser.finish()
-                await self?.applyProgress(entryID: entryID, parser: parser, newText: rest, startedAt: startedAt)
-                await self?.complete(entryID: entryID, parser: parser, startedAt: startedAt, question: question, reason: reason)
+                self?.applyProgress(entryID: entryID, parser: parser, newText: rest, startedAt: startedAt)
+                self?.complete(entryID: entryID, parser: parser, startedAt: startedAt, question: question, reason: reason)
             } catch {
                 if Task.isCancelled || (error as? URLError)?.code == .cancelled { return }
-                await self?.failGeneration(entryID: entryID, error: error)
+                self?.failGeneration(entryID: entryID, error: error)
             }
         }
     }
