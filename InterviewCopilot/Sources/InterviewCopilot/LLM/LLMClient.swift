@@ -56,7 +56,7 @@ enum LLMClientFactory {
         case .anthropic:
             return AnthropicClient(baseURL: baseURL, apiKey: key ?? "")
         default:
-            return OpenAICompatibleClient(baseURL: baseURL, apiKey: key, providerName: settings.llmProvider.displayName)
+            return OpenAICompatibleClient(baseURL: baseURL, apiKey: key, providerName: settings.llmProvider.displayName, providerKind: settings.llmProvider)
         }
     }
 }
