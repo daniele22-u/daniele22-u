@@ -174,7 +174,23 @@ Procedura:
 3. Per Apple Speech on-device installa la lingua: **Impostazioni di Sistema > Tastiera > Dettatura**, attivala e aggiungi Italiano e/o Inglese (il download del modello avviene in background).
 4. In **Impostazioni > Audio** dell'app trovi lo stato di ogni permesso con i pulsanti **Richiedi** e **Impostazioni** che aprono il pannello giusto.
 
-Se l'app è firmata ad-hoc e la ricompili, macOS può considerarla un'app diversa e chiedere di nuovo i permessi: rimuovi la voce vecchia dall'elenco e concedi di nuovo, oppure firma con un certificato stabile.
+### Il permesso è attivo ma l'app dice che manca
+
+Succede quasi sempre per uno di questi due motivi:
+
+1. **L'app non è stata riavviata.** macOS applica la Registrazione schermo solo al riavvio: usa **Impostazioni > Audio > Riavvia l'app**.
+2. **Firma ad-hoc + ricompilazione.** Con la firma ad-hoc ogni build è, per macOS, un'app diversa: l'interruttore acceso in Impostazioni di Sistema appartiene alla build precedente. Soluzione definitiva, una sola volta:
+
+```bash
+./scripts/create_signing_identity.sh   # crea il certificato locale "Interview Copilot Dev" (chiede la password del Mac)
+tccutil reset ScreenCapture com.interviewcopilot.app
+tccutil reset Microphone com.interviewcopilot.app
+tccutil reset SpeechRecognition com.interviewcopilot.app
+./scripts/build_app.sh                 # ora firma con il certificato stabile
+open "build/Interview Copilot.app"
+```
+
+Poi concedi i permessi un'ultima volta e riavvia l'app: da quel momento restano validi anche dopo le ricompilazioni.
 
 ---
 
@@ -337,7 +353,7 @@ Domande di prova suggerite: "Puoi spiegarmi come funziona la tua architettura di
 | Errore 404 | Nome del modello non valido per quel provider. |
 | Ollama non risponde | `ollama serve` in esecuzione? Modello scaricato con `ollama pull`? URL `http://localhost:11434/v1`. |
 | La mia voce compare come intervistatore | Stai usando gli altoparlanti e un'app che rimanda la tua voce: usa le cuffie. |
-| Permessi richiesti a ogni build | Firma con un certificato stabile (`SIGN_IDENTITY`), vedi §9. |
+| Permessi richiesti a ogni build, o "permesso mancante" anche se attivo | `./scripts/create_signing_identity.sh` una sola volta, poi ricompila (vedi §6). |
 
 ---
 

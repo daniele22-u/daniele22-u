@@ -277,8 +277,14 @@ struct PermissionsSection: View {
             PermissionRow(title: "Riconoscimento vocale (Apple Speech)", state: permissions.speech) {
                 Task { _ = await permissions.requestSpeech() }
             } openSettings: { permissions.openSystemSettings(.speech) }
-            Button("Aggiorna stato permessi") { permissions.refresh() }
-            Text("Dopo aver concesso la Registrazione schermo può essere necessario riavviare l'app.")
+            HStack {
+                Button("Verifica permessi") {
+                    permissions.refresh()
+                    Task { await permissions.verifyScreenCapture() }
+                }
+                Button("Riavvia l'app") { permissions.relaunchApp() }
+            }
+            Text("Dopo aver attivato la Registrazione schermo macOS applica il permesso solo dopo un riavvio dell'app. Se risulta ancora negato dopo il riavvio, vedi README > Permessi (firma stabile).")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }

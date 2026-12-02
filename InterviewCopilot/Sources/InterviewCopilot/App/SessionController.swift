@@ -207,15 +207,19 @@ final class SessionController: ObservableObject {
                 return
             }
         }
-        if settings.captureSystemAudio && permissions.screenCapture != .granted {
-            permissions.requestScreenCapture()
-        }
-
+        // Registrazione schermo: niente controllo preventivo (lo stato di macOS puo' essere
+        // vecchio). Si prova direttamente ad avviare ScreenCaptureKit.
         do {
             try await startPipelines()
+            if settings.captureSystemAudio { permissions.markScreenCaptureGranted() }
         } catch {
             await stopPipelines()
-            fail(error.localizedDescription)
+            if case SystemAudioCapture.CaptureError.permissionDenied = error {
+                permissions.requestScreenCapture()
+                fail("macOS non ha ancora concesso la registrazione schermo e audio di sistema a questa versione dell'app. Attiva Interview Copilot in Impostazioni di Sistema > Privacy e sicurezza > Registrazione schermo e audio di sistema, poi usa Impostazioni > Audio > \"Riavvia l'app\". Se è già attiva, rimuovila con \"−\" e aggiungila di nuovo (succede dopo ogni ricompilazione con firma ad-hoc, vedi README).")
+            } else {
+                fail(error.localizedDescription)
+            }
             return
         }
 

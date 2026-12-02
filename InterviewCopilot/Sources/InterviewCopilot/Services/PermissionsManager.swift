@@ -1,6 +1,7 @@
 import AppKit
 import AVFoundation
 import CoreGraphics
+import ScreenCaptureKit
 import Speech
 
 /// Stato di un permesso macOS.
@@ -34,8 +35,14 @@ final class PermissionsManager: ObservableObject {
         @unknown default: microphone = .notDetermined
         }
 
-        // CGPreflightScreenCaptureAccess non distingue "negato" da "mai chiesto".
-        screenCapture = CGPreflightScreenCaptureAccess() ? .granted : .notDetermined
+        // CGPreflightScreenCaptureAccess non distingue "negato" da "mai chiesto" e spesso
+        // resta "false" finche' l'app non viene riavviata: non declassiamo mai uno stato
+        // gia' verificato con ScreenCaptureKit (vedi `verifyScreenCapture`).
+        if CGPreflightScreenCaptureAccess() {
+            screenCapture = .granted
+        } else if !screenCaptureVerified {
+            screenCapture = .notDetermined
+        }
 
         switch SFSpeechRecognizer.authorizationStatus() {
         case .authorized: speech = .granted
@@ -43,6 +50,40 @@ final class PermissionsManager: ObservableObject {
         case .notDetermined: speech = .notDetermined
         @unknown default: speech = .notDetermined
         }
+    }
+
+    private var screenCaptureVerified = false
+
+    /// Verifica reale: chiede a ScreenCaptureKit l'elenco degli schermi.
+    /// Funziona solo se il permesso e' davvero attivo per QUESTA build dell'app.
+    @discardableResult
+    func verifyScreenCapture() async -> Bool {
+        do {
+            _ = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+            markScreenCaptureGranted()
+            return true
+        } catch {
+            screenCaptureVerified = false
+            screenCapture = .denied
+            return false
+        }
+    }
+
+    /// Chiamato quando l'acquisizione dell'audio di sistema parte davvero.
+    func markScreenCaptureGranted() {
+        screenCaptureVerified = true
+        screenCapture = .granted
+    }
+
+    /// Riavvia l'app: macOS applica il permesso di registrazione schermo solo dopo il riavvio.
+    func relaunchApp() {
+        let path = Bundle.main.bundlePath
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/bin/sh")
+        // Attende la chiusura di questa istanza, poi riapre l'app.
+        task.arguments = ["-c", "sleep 1; /usr/bin/open \"$0\"", path]
+        try? task.run()
+        NSApp.terminate(nil)
     }
 
     func requestMicrophone() async -> Bool {

@@ -17,7 +17,15 @@ APP_NAME="Interview Copilot"
 EXECUTABLE="InterviewCopilot"
 BUILD_DIR="build"
 APP="$BUILD_DIR/$APP_NAME.app"
-SIGN_IDENTITY="${SIGN_IDENTITY:--}"
+# Firma: SIGN_IDENTITY esplicita, altrimenti il certificato locale creato da
+# create_signing_identity.sh, altrimenti ad-hoc ("-").
+if [[ -z "${SIGN_IDENTITY:-}" ]]; then
+  if security find-identity -v -p codesigning 2>/dev/null | grep -q "Interview Copilot Dev"; then
+    SIGN_IDENTITY="Interview Copilot Dev"
+  else
+    SIGN_IDENTITY="-"
+  fi
+fi
 
 ARCH_FLAGS=()
 if [[ "${UNIVERSAL:-0}" == "1" ]]; then
@@ -45,6 +53,13 @@ codesign --force --options runtime --timestamp=none \
   --entitlements Resources/InterviewCopilot.entitlements \
   --sign "$SIGN_IDENTITY" "$APP"
 codesign --verify --verbose "$APP"
+
+if [[ "$SIGN_IDENTITY" == "-" ]]; then
+  echo ""
+  echo "ATTENZIONE: firma ad-hoc. Dopo ogni ricompilazione macOS considera l'app nuova"
+  echo "e i permessi (registrazione schermo, microfono) vanno concessi di nuovo."
+  echo "Per evitarlo, una sola volta: ./scripts/create_signing_identity.sh"
+fi
 
 echo ""
 echo "Fatto: $APP"
