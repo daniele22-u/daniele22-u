@@ -3,6 +3,7 @@ import Foundation
 /// Provider LLM supportati.
 public enum LLMProviderKind: String, Codable, Sendable, CaseIterable, Identifiable {
     case anthropic
+    case gemini
     case openAI
     case groq
     case openRouter
@@ -15,6 +16,7 @@ public enum LLMProviderKind: String, Codable, Sendable, CaseIterable, Identifiab
     public var displayName: String {
         switch self {
         case .anthropic: return "Anthropic (Claude)"
+        case .gemini: return "Google Gemini"
         case .openAI: return "OpenAI"
         case .groq: return "Groq"
         case .openRouter: return "OpenRouter"
@@ -40,6 +42,8 @@ public enum LLMProviderKind: String, Codable, Sendable, CaseIterable, Identifiab
     public var defaultBaseURL: String {
         switch self {
         case .anthropic: return "https://api.anthropic.com/v1"
+        // Endpoint compatibile OpenAI di Gemini (chiave da Google AI Studio).
+        case .gemini: return "https://generativelanguage.googleapis.com/v1beta/openai"
         case .openAI: return "https://api.openai.com/v1"
         case .groq: return "https://api.groq.com/openai/v1"
         case .openRouter: return "https://openrouter.ai/api/v1"
@@ -53,6 +57,7 @@ public enum LLMProviderKind: String, Codable, Sendable, CaseIterable, Identifiab
     public var suggestedModels: [String] {
         switch self {
         case .anthropic: return ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]
+        case .gemini: return ["gemini-2.5-flash", "gemini-2.5-flash-lite"]
         case .openAI: return ["gpt-4.1-mini", "gpt-4.1", "gpt-4o-mini"]
         case .groq: return ["llama-3.3-70b-versatile"]
         case .openRouter: return ["anthropic/claude-sonnet-5.5", "openai/gpt-4.1-mini"]

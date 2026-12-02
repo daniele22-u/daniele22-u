@@ -207,6 +207,7 @@ I campi mancanti assumono il valore predefinito. **Le API key non vanno mai nei 
 | Provider | URL base predefinito | Note |
 |---|---|---|
 | Anthropic | `https://api.anthropic.com/v1` | Predefinito `claude-opus-5-5` con effort basso. Per la latenza minima: `claude-haiku-5-5`. Prompt caching attivo. La temperatura non è inviata (non più accettata dall'API). |
+| Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` | Chiave gratuita da Google AI Studio (aistudio.google.com). Il piano gratuito ha limiti di richieste e i dati inviati possono essere usati da Google per migliorare i suoi prodotti: valuta se inviare CV e documenti. I nomi dei modelli suggeriti sono esempi: copia quello aggiornato da AI Studio. |
 | OpenAI | `https://api.openai.com/v1` | Qualsiasi modello Chat Completions con streaming. I nomi suggeriti sono esempi: verifica quelli disponibili sul tuo account. |
 | Groq | `https://api.groq.com/openai/v1` | Molto veloce. |
 | OpenRouter | `https://openrouter.ai/api/v1` | Accesso a molti modelli con una sola chiave. |
