@@ -327,11 +327,12 @@ final class SessionController: ObservableObject {
             for try await chunk in client.streamAnswer(prompt: prompt, parameters: callParameters(maxTokens: 20)) {
                 text += chunk
             }
+            let model = (client as? FallbackLLMClient)?.lastModelUsed ?? settings.llmModel
             let elapsed = Date().timeIntervalSince(start)
             refreshAIStatus()
             return text.isEmpty
                 ? "Connessione riuscita ma risposta vuota (\(String(format: "%.1f", elapsed)) s)."
-                : "OK: \(client.descriptionForUI) / \(settings.llmModel) ha risposto in \(String(format: "%.1f", elapsed)) s."
+                : "OK: \(client.descriptionForUI) / \(model) ha risposto in \(String(format: "%.1f", elapsed)) s."
         } catch {
             aiStatus = .error(error.localizedDescription)
             return "Errore: \(error.localizedDescription)"
@@ -589,6 +590,13 @@ final class SessionController: ObservableObject {
         aiStatus = .generating
 
         let entryID = entry.id
+        let providerName = client.descriptionForUI
+        (client as? FallbackLLMClient)?.onModelChosen = { [weak self] model in
+            Task { @MainActor in
+                guard let self, let i = self.history.firstIndex(where: { $0.id == entryID }) else { return }
+                self.history[i].providerDescription = "\(providerName) · \(model)"
+            }
+        }
         let startedAt = Date()
         let parameters = callParameters(maxTokens: prompt.maxOutputTokens)
 

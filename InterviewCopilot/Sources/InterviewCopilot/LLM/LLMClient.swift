@@ -52,12 +52,16 @@ enum LLMClientFactory {
         if settings.llmProvider.requiresAPIKey && (key ?? "").isEmpty {
             throw LLMError.missingAPIKey(settings.llmProvider.displayName)
         }
+        let inner: LLMClient
         switch settings.llmProvider {
         case .anthropic:
-            return AnthropicClient(baseURL: baseURL, apiKey: key ?? "")
+            inner = AnthropicClient(baseURL: baseURL, apiKey: key ?? "")
         default:
-            return OpenAICompatibleClient(baseURL: baseURL, apiKey: key, providerName: settings.llmProvider.displayName, providerKind: settings.llmProvider)
+            inner = OpenAICompatibleClient(baseURL: baseURL, apiKey: key, providerName: settings.llmProvider.displayName, providerKind: settings.llmProvider)
         }
+        // Sempre tramite la cascata: con un solo modello si comporta come una chiamata normale.
+        let models = ModelChain.resolve(provider: settings.llmProvider, modelField: settings.llmModel)
+        return FallbackLLMClient(inner: inner, models: models)
     }
 }
 
@@ -92,7 +96,11 @@ enum HTTPStreaming {
                             body += line
                             if body.count > 2_000 { break }
                         }
-                        throw LLMError.http(status: http.statusCode, message: extractErrorMessage(body))
+                        var message = extractErrorMessage(body)
+                        if http.statusCode == 429 && body.contains("PerDay") {
+                            message += " (quota giornaliera esaurita)"
+                        }
+                        throw LLMError.http(status: http.statusCode, message: message)
                     }
                     // Nei provider supportati ogni riga `data:` e' un evento completo;
                     // `event:` (Anthropic) la precede. Le righe vuote possono non arrivare.
@@ -137,7 +145,11 @@ enum HTTPStreaming {
 
     static func extractErrorMessage(_ body: String) -> String {
         guard let data = body.data(using: .utf8),
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+              let parsed = try? JSONSerialization.jsonObject(with: data) else {
+            return String(body.prefix(300))
+        }
+        // Alcuni provider (es. Gemini) restituiscono un array con un solo oggetto errore.
+        guard let json = (parsed as? [String: Any]) ?? (parsed as? [[String: Any]])?.first else {
             return String(body.prefix(300))
         }
         if let err = json["error"] as? [String: Any], let msg = err["message"] as? String { return msg }

@@ -57,7 +57,7 @@ public enum LLMProviderKind: String, Codable, Sendable, CaseIterable, Identifiab
     public var suggestedModels: [String] {
         switch self {
         case .anthropic: return ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]
-        case .gemini: return ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-flash-latest"]
+        case .gemini: return [ModelChain.autoKeyword, "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"]
         case .openAI: return ["gpt-4.1-mini", "gpt-4.1", "gpt-4o-mini"]
         case .groq: return ["llama-3.3-70b-versatile"]
         case .openRouter: return ["anthropic/claude-sonnet-5.5", "openai/gpt-4.1-mini"]

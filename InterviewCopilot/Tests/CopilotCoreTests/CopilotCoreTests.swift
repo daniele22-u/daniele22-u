@@ -163,6 +163,26 @@ final class StreamDecoderTests: XCTestCase {
     }
 }
 
+final class ModelChainTests: XCTestCase {
+    func testResolve() {
+        XCTAssertEqual(ModelChain.resolve(provider: .gemini, modelField: "auto").first, "gemini-3.8-flash")
+        XCTAssertEqual(ModelChain.resolve(provider: .gemini, modelField: " a , b,a "), ["a", "b"])
+        XCTAssertEqual(ModelChain.resolve(provider: .openAI, modelField: "gpt-x"), ["gpt-x"])
+        let single = ModelChain.resolve(provider: .gemini, modelField: "gemini-3.6-flash")
+        XCTAssertEqual(single.first, "gemini-3.6-flash")
+        XCTAssertGreaterThan(single.count, 1)
+        XCTAssertEqual(single.filter { $0 == "gemini-3.6-flash" }.count, 1)
+    }
+
+    func testCooldownOrder() {
+        let c = ModelCooldown()
+        let now = Date()
+        c.penalize("a", for: 60, now: now)
+        XCTAssertEqual(c.order(["a", "b", "c"], now: now), ["b", "c", "a"])
+        XCTAssertEqual(c.order(["a", "b"], now: now.addingTimeInterval(120)), ["a", "b"])
+    }
+}
+
 final class MiscTests: XCTestCase {
     func testEchoDeduplication() {
         let d = EchoDeduplicator()

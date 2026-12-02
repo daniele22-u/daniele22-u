@@ -39,6 +39,8 @@ struct AISettingsTab: View {
                     }
                     .fixedSize()
                 }
+                Text(modelHint)
+                    .font(.caption).foregroundStyle(.secondary)
                 TextField("URL base API", text: $controller.settings.llmBaseURL)
                     .font(.system(.body, design: .monospaced))
                 if controller.settings.llmProvider.isLocal {
@@ -97,6 +99,14 @@ struct AISettingsTab: View {
         .formStyle(.grouped)
         .onAppear(perform: loadKeyState)
         .onChange(of: controller.settings.llmProvider) { _ in loadKeyState() }
+    }
+
+    private var modelHint: String {
+        let chain = ModelChain.resolve(provider: controller.settings.llmProvider, modelField: controller.settings.llmModel)
+        if chain.count > 1 {
+            return "Cascata automatica: se un modello è sovraccarico o ha finito la quota si passa al successivo. Ordine: " + chain.joined(separator: " → ")
+        }
+        return "Scrivi \"auto\" per la cascata automatica, oppure più modelli separati da virgola."
     }
 
     private var providerBinding: Binding<LLMProviderKind> {
