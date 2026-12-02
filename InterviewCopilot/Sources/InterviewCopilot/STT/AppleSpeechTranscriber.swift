@@ -86,11 +86,39 @@ final class AppleSpeechTranscriber: StreamingTranscriber {
         onStatus?(.running)
     }
 
+    /// Il riconoscitore riceve sempre PCM Float32 16 kHz mono: l'audio di ScreenCaptureKit
+    /// (48 kHz, a volte stereo) passato cosi' com'e' puo' non produrre alcun risultato.
+    private let converter = PCMConverter(outputFormat: AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false)!)
+
+    // Diagnostica (protetta da `lock`).
+    private var statBuffersIn = 0
+    private var statBuffersSent = 0
+    private var statInputFormat = "-"
+    // Diagnostica (su `queue`).
+    private var statResults = 0
+    private var lastStatsLogAt = Date()
+
     func append(_ buffer: AVAudioPCMBuffer) {
+        let converted = converter.convert(buffer)
         lock.lock()
         let request = activeRequest
+        statBuffersIn += 1
+        statInputFormat = "\(Int(buffer.format.sampleRate)) Hz, \(buffer.format.channelCount) ch, \(buffer.format.commonFormat.rawValue)"
+        if converted != nil && request != nil { statBuffersSent += 1 }
         lock.unlock()
-        request?.append(buffer)
+        if let converted { request?.append(converted) }
+    }
+
+    private func logStatsIfNeeded() {
+        guard Date().timeIntervalSince(lastStatsLogAt) >= 5 else { return }
+        lastStatsLogAt = Date()
+        lock.lock()
+        let line = "InterviewCopilot[\(label)] Apple Speech: buffer ricevuti \(statBuffersIn), inviati \(statBuffersSent), formato \(statInputFormat), risultati \(statResults), lingua \(language.localeIdentifier)"
+        statBuffersIn = 0
+        statBuffersSent = 0
+        lock.unlock()
+        statResults = 0
+        NSLog("%@", line)
     }
 
     func stop() {
@@ -189,6 +217,7 @@ final class AppleSpeechTranscriber: StreamingTranscriber {
         }
 
         guard let result else { return }
+        statResults += 1
         let text = result.bestTranscription.formattedString
         if result.isFinal {
             if !text.isEmpty {
@@ -211,6 +240,7 @@ final class AppleSpeechTranscriber: StreamingTranscriber {
 
     private func onTimer() {
         guard !stopped else { return }
+        logStatsIfNeeded()
         let now = Date()
 
         if let fin = finalizing, now >= fin.deadline {
