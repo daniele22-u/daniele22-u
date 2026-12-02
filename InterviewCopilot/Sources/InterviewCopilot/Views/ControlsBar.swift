@@ -49,6 +49,13 @@ struct ControlsBar: View {
 
             Spacer()
 
+            Toggle(isOn: $controller.settings.practiceMode) {
+                Text("Modalità prova").font(.caption)
+            }
+            .toggleStyle(.switch)
+            .controlSize(.mini)
+            .help("Per allenarti da solo: risponde anche alle domande che dici tu al microfono.")
+
             Toggle(isOn: $controller.settings.autoAnswer) {
                 Text("Risposta automatica").font(.caption)
             }

@@ -141,6 +141,9 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var confidentSilence: Double
     public var ambiguousSilence: Double
     public var autoAnswer: Bool
+    /// Modalita' prova: le domande dette al microfono vengono trattate come domande
+    /// dell'intervistatore (per simulare un colloquio da soli).
+    public var practiceMode: Bool
 
     // Privacy
     public var historyRetention: HistoryRetention
@@ -168,6 +171,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         confidentSilence: Double = 0.9,
         ambiguousSilence: Double = 2.0,
         autoAnswer: Bool = true,
+        practiceMode: Bool = false,
         historyRetention: HistoryRetention = .sessionOnly,
         historyRetentionDays: Int = 7,
         compactMode: Bool = false,
@@ -190,6 +194,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         self.confidentSilence = confidentSilence
         self.ambiguousSilence = ambiguousSilence
         self.autoAnswer = autoAnswer
+        self.practiceMode = practiceMode
         self.historyRetention = historyRetention
         self.historyRetentionDays = historyRetentionDays
         self.compactMode = compactMode
@@ -218,6 +223,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         confidentSilence = (try? c.decode(Double.self, forKey: .confidentSilence)) ?? d.confidentSilence
         ambiguousSilence = (try? c.decode(Double.self, forKey: .ambiguousSilence)) ?? d.ambiguousSilence
         autoAnswer = (try? c.decode(Bool.self, forKey: .autoAnswer)) ?? d.autoAnswer
+        practiceMode = (try? c.decode(Bool.self, forKey: .practiceMode)) ?? d.practiceMode
         historyRetention = (try? c.decode(HistoryRetention.self, forKey: .historyRetention)) ?? d.historyRetention
         historyRetentionDays = (try? c.decode(Int.self, forKey: .historyRetentionDays)) ?? d.historyRetentionDays
         compactMode = (try? c.decode(Bool.self, forKey: .compactMode)) ?? d.compactMode

@@ -445,7 +445,7 @@ final class SessionController: ObservableObject {
 
         if speaker == .user {
             // Eco degli altoparlanti captata dal microfono: la scartiamo.
-            if echoFilter.isEcho(micText: text, at: now) {
+            if !settings.practiceMode && echoFilter.isEcho(micText: text, at: now) {
                 if let id = livePartial[.user] {
                     segments.removeAll { $0.id == id }
                     livePartial[.user] = nil
@@ -489,6 +489,9 @@ final class SessionController: ObservableObject {
 
         switch speaker {
         case .interviewer:
+            turnEngine.interviewerUpdate(text: text, isFinal: update.isFinal, at: now)
+        case .user where settings.practiceMode:
+            // Modalita' prova: chi parla al microfono fa le domande.
             turnEngine.interviewerUpdate(text: text, isFinal: update.isFinal, at: now)
         case .user:
             turnEngine.userUpdate(text: text, isFinal: update.isFinal, at: now)
@@ -673,7 +676,7 @@ final class SessionController: ObservableObject {
     private func markQuestionSegments(_ question: String) {
         let normalizedQuestion = TextUtilities.normalize(question)
         for i in segments.indices.reversed() {
-            guard segments[i].speaker == .interviewer else {
+            guard segments[i].speaker == .interviewer || settings.practiceMode else {
                 if segments[i].isFinal { break } else { continue }
             }
             let segNorm = TextUtilities.normalize(segments[i].text)
