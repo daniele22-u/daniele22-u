@@ -30,6 +30,9 @@ final class AudioTestController: ObservableObject {
 
             let micT = try TranscriberFactory.make(settings: settings, label: "test-mic")
             micT.onUpdate = { [weak self] u in Task { @MainActor in self?.micText = u.text } }
+            micT.onStatus = { [weak self] status in
+                if case .failed(let message) = status { Task { @MainActor in self?.error = message } }
+            }
             try await micT.start()
             micSTT = micT
 
@@ -44,6 +47,9 @@ final class AudioTestController: ObservableObject {
             if settings.captureSystemAudio {
                 let sysT = try TranscriberFactory.make(settings: settings, label: "test-system")
                 sysT.onUpdate = { [weak self] u in Task { @MainActor in self?.systemText = u.text } }
+                sysT.onStatus = { [weak self] status in
+                    if case .failed(let message) = status { Task { @MainActor in self?.error = message } }
+                }
                 try await sysT.start()
                 systemSTT = sysT
                 let systemLimiter = self.systemLimiter

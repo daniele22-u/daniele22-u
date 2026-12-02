@@ -60,6 +60,8 @@ final class AppleSpeechTranscriber: StreamingTranscriber {
     private var heldPartial: TranscriptionUpdate?
     private var timer: DispatchSourceTimer?
     private var stopped = true
+    private var consecutiveErrors = 0
+    private var lastErrorReportAt = Date.distantPast
 
     init(language: SpokenLanguage, label: String) {
         self.language = language
@@ -166,9 +168,23 @@ final class AppleSpeechTranscriber: StreamingTranscriber {
             if !lastText.isEmpty {
                 emit(TranscriptionUpdate(text: lastText, isFinal: true, confidence: lastConfidence, language: language))
             }
+            // "Nessun parlato rilevato" e annullamenti sono normali; gli altri errori
+            // vengono mostrati all'utente (al massimo ogni 10 s) invece di restare nascosti.
+            let benign = nsError.domain == "kAFAssistantErrorDomain" && [203, 216, 301, 1110].contains(nsError.code)
+            consecutiveErrors += 1
+            if !benign && Date().timeIntervalSince(lastErrorReportAt) > 10 {
+                lastErrorReportAt = Date()
+                let channel = label == "interviewer" ? "intervistatore" : (label == "user" ? "microfono" : label)
+                onStatus?(.failed("Trascrizione \(channel) (Apple Speech): \(nsError.localizedDescription) [\(nsError.domain) \(nsError.code)]"))
+            }
             activeTask = nil
             setActiveRequest(nil)
-            beginRequest()
+            // Riavvio con attesa crescente: evita un ciclo continuo se l'errore si ripete subito.
+            let delay = min(Double(consecutiveErrors) * 0.3, 3)
+            queue.asyncAfter(deadline: .now() + delay) { [weak self] in
+                guard let self, !self.stopped, self.activeTask == nil else { return }
+                self.beginRequest()
+            }
             return
         }
 
@@ -186,6 +202,7 @@ final class AppleSpeechTranscriber: StreamingTranscriber {
         }
 
         if text != lastText {
+            consecutiveErrors = 0
             lastText = text
             lastChangeAt = Date()
             emitPartial(TranscriptionUpdate(text: text, isFinal: false, confidence: nil, language: language))
