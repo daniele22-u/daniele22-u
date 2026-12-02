@@ -11,10 +11,10 @@ public enum ModelChain {
     /// - `auto` (o campo vuoto): cascata consigliata del provider;
     /// - `modello-a, modello-b`: cascata personalizzata, nell'ordine scritto;
     /// - `modello`: un solo modello.
-    public static func resolve(provider: LLMProviderKind, modelField: String) -> [String] {
+    public static func resolve(provider: LLMProviderKind, modelField: String, preferSpeed: Bool = false) -> [String] {
         let field = modelField.trimmingCharacters(in: .whitespacesAndNewlines)
         if field.isEmpty || field.lowercased() == autoKeyword {
-            return provider.autoModelChain
+            return preferSpeed ? provider.fastModelChain : provider.autoModelChain
         }
         var seen = Set<String>()
         var models = field
@@ -31,6 +31,24 @@ public enum ModelChain {
 }
 
 extension LLMProviderKind {
+    /// Cascata "velocita'": prima i modelli piu' rapidi, poi quelli piu' capaci.
+    public var fastModelChain: [String] {
+        switch self {
+        case .gemini:
+            return [
+                "gemini-3.5-flash-lite",
+                "gemini-3.1-flash-lite",
+                "gemini-3.8-flash",
+                "gemini-3.6-flash",
+                "gemini-flash-lite-latest"
+            ]
+        case .anthropic:
+            return ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"]
+        default:
+            return autoModelChain
+        }
+    }
+
     /// Cascata usata con il modello `auto`: dal piu' capace al piu' disponibile.
     public var autoModelChain: [String] {
         switch self {

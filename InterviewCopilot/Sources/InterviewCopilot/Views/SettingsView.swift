@@ -41,6 +41,7 @@ struct AISettingsTab: View {
                 }
                 Text(modelHint)
                     .font(.caption).foregroundStyle(.secondary)
+                Toggle("Priorità alla velocità (con \"auto\": prima i modelli più rapidi)", isOn: $controller.settings.preferSpeed)
                 TextField("URL base API", text: $controller.settings.llmBaseURL)
                     .font(.system(.body, design: .monospaced))
                 if controller.settings.llmProvider.isLocal {
@@ -102,7 +103,7 @@ struct AISettingsTab: View {
     }
 
     private var modelHint: String {
-        let chain = ModelChain.resolve(provider: controller.settings.llmProvider, modelField: controller.settings.llmModel)
+        let chain = ModelChain.resolve(provider: controller.settings.llmProvider, modelField: controller.settings.llmModel, preferSpeed: controller.settings.preferSpeed)
         if chain.count > 1 {
             return "Cascata automatica: se un modello è sovraccarico o ha finito la quota si passa al successivo. Ordine: " + chain.joined(separator: " → ")
         }

@@ -11,6 +11,8 @@ public enum TurnAction: Equatable, Sendable {
 public struct TurnEngineConfig: Equatable, Sendable {
     /// Silenzio dopo cui una domanda chiara viene considerata conclusa.
     public var confidentSilence: TimeInterval
+    /// Silenzio ridotto quando la domanda e' inequivocabile (termina con "?" e punteggio alto).
+    public var clearQuestionSilence: TimeInterval
     /// Silenzio dopo cui una battuta ambigua viene sottoposta al modello.
     public var ambiguousSilence: TimeInterval
     /// Soglia di punteggio per una domanda "chiara".
@@ -24,6 +26,7 @@ public struct TurnEngineConfig: Equatable, Sendable {
 
     public init(
         confidentSilence: TimeInterval = 0.9,
+        clearQuestionSilence: TimeInterval = 0.55,
         ambiguousSilence: TimeInterval = 2.0,
         confidentThreshold: Double = 0.55,
         ambiguousThreshold: Double = 0.25,
@@ -31,6 +34,7 @@ public struct TurnEngineConfig: Equatable, Sendable {
         userWordsToCloseTurn: Int = 4
     ) {
         self.confidentSilence = confidentSilence
+        self.clearQuestionSilence = min(clearQuestionSilence, confidentSilence)
         self.ambiguousSilence = ambiguousSilence
         self.confidentThreshold = confidentThreshold
         self.ambiguousThreshold = ambiguousThreshold
@@ -161,7 +165,10 @@ public final class TurnEngine {
         // Testo gia' valutato dal modello come "non da rispondere": attendiamo novita'.
         if ambiguousSubmittedText == text { return .none }
 
-        if assessment.score >= config.confidentThreshold && silence >= config.confidentSilence {
+        // Domanda inequivocabile ("...?" con indizi forti): si parte prima.
+        let endsWithQuestion = text.trimmingCharacters(in: .whitespaces).hasSuffix("?")
+        let requiredSilence = (endsWithQuestion && assessment.score >= 0.8) ? config.clearQuestionSilence : config.confidentSilence
+        if assessment.score >= config.confidentThreshold && silence >= requiredSilence {
             triggeredText = text
             return .generate(question: text, reason: .confident, assessment: assessment)
         }

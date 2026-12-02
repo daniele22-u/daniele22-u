@@ -60,7 +60,7 @@ enum LLMClientFactory {
             inner = OpenAICompatibleClient(baseURL: baseURL, apiKey: key, providerName: settings.llmProvider.displayName, providerKind: settings.llmProvider)
         }
         // Sempre tramite la cascata: con un solo modello si comporta come una chiamata normale.
-        let models = ModelChain.resolve(provider: settings.llmProvider, modelField: settings.llmModel)
+        let models = ModelChain.resolve(provider: settings.llmProvider, modelField: settings.llmModel, preferSpeed: settings.preferSpeed)
         return FallbackLLMClient(inner: inner, models: models)
     }
 }

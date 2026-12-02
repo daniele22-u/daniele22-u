@@ -61,6 +61,13 @@ final class TurnEngineTests: XCTestCase {
         XCTAssertEqual(engine.tick(now: t0.addingTimeInterval(3.0)), .none, "non deve rigenerare")
     }
 
+    func testClearQuestionTriggersFaster() {
+        let engine = TurnEngine()
+        let t0 = Date(timeIntervalSince1970: 1000)
+        engine.interviewerUpdate(text: "Puoi spiegarmi come funziona la tua tesi?", isFinal: true, at: t0)
+        guard case .generate = engine.tick(now: t0.addingTimeInterval(0.6)) else { return XCTFail("doveva partire dopo 0,55 s") }
+    }
+
     func testDoesNotTriggerOnShortVagueText() {
         let engine = TurnEngine()
         let t0 = Date(timeIntervalSince1970: 1000)
@@ -168,6 +175,7 @@ final class ModelChainTests: XCTestCase {
         XCTAssertEqual(ModelChain.resolve(provider: .gemini, modelField: "auto").first, "gemini-3.8-flash")
         XCTAssertEqual(ModelChain.resolve(provider: .gemini, modelField: " a , b,a "), ["a", "b"])
         XCTAssertEqual(ModelChain.resolve(provider: .openAI, modelField: "gpt-x"), ["gpt-x"])
+        XCTAssertEqual(ModelChain.resolve(provider: .gemini, modelField: "auto", preferSpeed: true).first, "gemini-3.5-flash-lite")
         let single = ModelChain.resolve(provider: .gemini, modelField: "gemini-3.6-flash")
         XCTAssertEqual(single.first, "gemini-3.6-flash")
         XCTAssertGreaterThan(single.count, 1)
